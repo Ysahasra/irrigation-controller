@@ -1,0 +1,68 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  backend-tests:
+    name: Backend Tests
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v3
+      
+    - name: Setup Node.js
+      uses: actions/setup-node@v3
+      with:
+        node-version: '18'
+        
+    - name: Install backend dependencies
+      working-directory: ./backend
+      run: npm install
+      
+    - name: Check for syntax errors
+      working-directory: ./backend
+      run: node -c server.js
+      
+  frontend-tests:
+    name: Frontend Tests
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v3
+      
+    - name: Setup Node.js
+      uses: actions/setup-node@v3
+      with:
+        node-version: '18'
+        
+    - name: Install frontend dependencies
+      working-directory: ./frontend
+      run: npm install --legacy-peer-deps
+      
+    - name: Build frontend
+      working-directory: ./frontend
+      run: npm run build --if-present
+      
+  code-quality:
+    name: Code Quality Check
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v3
+      
+    - name: Check for TODO comments
+      run: |
+        echo "Checking for TODO items..."
+        grep -r "TODO" . --exclude-dir=node_modules --exclude-dir=.git || echo "No TODOs found"
+        
+    - name: Count lines of code
+      run: |
+        echo "Lines of code:"
+        find . -name "*.ts" -o -name "*.js" | xargs wc -l

@@ -1,0 +1,264 @@
+<div class="container">
+  <header style="text-align: center; margin-bottom: 30px;">
+    <h1 style="color: white; font-size: 36px; margin-bottom: 10px;">🌱 Smart Irrigation Controller</h1>
+    <p style="color: rgba(255,255,255,0.9); font-size: 16px;">MEAN Stack Project - Monitor & Control Irrigation</p>
+  </header>
+
+  <div *ngIf="loading" class="loading">
+    Loading dashboard...
+  </div>
+
+  <div *ngIf="!loading">
+    <!-- Top Row: Sensor & Weather -->
+    <div class="grid">
+      <!-- Soil Sensor Card -->
+      <div class="card">
+        <h2 style="margin-bottom: 15px;">📊 Soil Sensor Data</h2>
+        <div *ngIf="sensorData">
+          <div style="margin-bottom: 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+              <span style="font-weight: 600;">Soil Humidity</span>
+              <span style="font-size: 32px; font-weight: bold;" [style.color]="getHumidityColor(sensorData.humidity)">
+                {{sensorData.humidity}}%
+              </span>
+            </div>
+            <div style="background: #edf2f7; height: 12px; border-radius: 6px; overflow: hidden;">
+              <div [style.width.%]="sensorData.humidity" 
+                   [style.background]="getHumidityColor(sensorData.humidity)"
+                   style="height: 100%; transition: width 0.3s;"></div>
+            </div>
+          </div>
+          <div style="display: flex; justify-content: space-between; padding: 10px; background: #f7fafc; border-radius: 6px;">
+            <span>🌡️ Temperature</span>
+            <strong>{{sensorData.temperature}}°C</strong>
+          </div>
+          <div style="margin-top: 15px; text-align: center;">
+            <button class="btn btn-primary" (click)="simulateReading()">
+              🔄 Simulate New Reading
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Weather Card -->
+      <div class="card">
+        <h2 style="margin-bottom: 15px;">☁️ Weather Data</h2>
+        <div *ngIf="weatherData">
+          <div style="text-align: center; margin-bottom: 20px;">
+            <div style="font-size: 48px;">
+              <span *ngIf="weatherData.icon === '01d' || weatherData.icon === '01n'">☀️</span>
+              <span *ngIf="weatherData.icon === '02d' || weatherData.icon === '02n'">⛅</span>
+              <span *ngIf="weatherData.icon === '03d' || weatherData.icon === '03n'">☁️</span>
+              <span *ngIf="weatherData.icon === '04d' || weatherData.icon === '04n'">☁️</span>
+              <span *ngIf="weatherData.icon === '09d' || weatherData.icon === '09n'">🌧️</span>
+              <span *ngIf="weatherData.icon === '10d' || weatherData.icon === '10n'">🌦️</span>
+              <span *ngIf="weatherData.icon === '11d' || weatherData.icon === '11n'">⛈️</span>
+            </div>
+            <h3 style="margin: 10px 0;">{{weatherData.city}}</h3>
+            <p style="color: #718096; text-transform: capitalize;">{{weatherData.description}}</p>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+            <div style="padding: 10px; background: #f7fafc; border-radius: 6px; text-align: center;">
+              <div style="font-size: 24px; font-weight: bold; color: #667eea;">{{weatherData.temperature}}°C</div>
+              <div style="font-size: 12px; color: #718096;">Temperature</div>
+            </div>
+            <div style="padding: 10px; background: #f7fafc; border-radius: 6px; text-align: center;">
+              <div style="font-size: 24px; font-weight: bold; color: #667eea;">{{weatherData.humidity}}%</div>
+              <div style="font-size: 12px; color: #718096;">Air Humidity</div>
+            </div>
+          </div>
+          <div *ngIf="weatherData.rain" style="margin-top: 15px; padding: 10px; background: #bee3f8; color: #2c5282; border-radius: 6px; text-align: center;">
+            🌧️ Rain detected in weather!
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Middle Row: Recommendation & Status -->
+    <div class="grid">
+      <!-- Smart Recommendation -->
+      <div class="card">
+        <h2 style="margin-bottom: 15px;">🧠 Smart Recommendation</h2>
+        <div *ngIf="recommendation">
+          <div style="padding: 20px; border-radius: 8px; text-align: center; margin-bottom: 15px;"
+               [style.background]="recommendation.shouldIrrigate ? '#c6f6d5' : '#fed7d7'">
+            <div style="font-size: 48px; margin-bottom: 10px;">
+              {{recommendation.shouldIrrigate ? '💧' : '🛑'}}
+            </div>
+            <h3 [style.color]="recommendation.shouldIrrigate ? '#22543d' : '#742a2a'">
+              {{recommendation.shouldIrrigate ? 'IRRIGATE NOW' : 'DO NOT IRRIGATE'}}
+            </h3>
+          </div>
+          <p style="color: #718096; font-size: 14px; line-height: 1.6;">
+            {{recommendation.reason}}
+          </p>
+          <div style="margin-top: 15px; display: flex; gap: 10px;">
+            <div style="flex: 1; padding: 8px; background: #edf2f7; border-radius: 6px; font-size: 12px; text-align: center;">
+              <strong>Soil:</strong> {{recommendation.soilHumidity}}%
+            </div>
+            <div style="flex: 1; padding: 8px; background: #edf2f7; border-radius: 6px; font-size: 12px; text-align: center;">
+              <strong>Rain:</strong> {{recommendation.rainExpected ? 'Expected' : 'Not Expected'}}
+            </div>
+          </div>
+          <div style="margin-top: 15px; text-align: center;">
+            <button class="btn btn-primary" (click)="autoIrrigate()">
+              ⚡ Execute Auto Decision
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Irrigation Control -->
+      <div class="card">
+        <h2 style="margin-bottom: 15px;">💧 Irrigation Control</h2>
+        <div *ngIf="irrigationStatus">
+          <div style="text-align: center; margin-bottom: 20px;">
+            <span class="status-badge" 
+                  [class.status-on]="irrigationStatus.status === 'ON'"
+                  [class.status-off]="irrigationStatus.status === 'OFF'">
+              {{irrigationStatus.status}}
+            </span>
+            <div style="margin-top: 10px; color: #718096; font-size: 14px;">
+              Mode: <strong>{{irrigationStatus.mode}}</strong>
+            </div>
+          </div>
+          
+          <div style="padding: 15px; background: #f7fafc; border-radius: 6px; margin-bottom: 20px;">
+            <div style="font-size: 12px; color: #718096; margin-bottom: 5px;">Last Action</div>
+            <div style="font-size: 14px;">{{irrigationStatus.reason || 'No action taken yet'}}</div>
+          </div>
+
+          <div style="display: flex; gap: 10px;">
+            <button class="btn btn-success" 
+                    style="flex: 1;"
+                    (click)="toggleIrrigation('ON')"
+                    [disabled]="irrigationStatus.status === 'ON'">
+              ✅ Turn ON
+            </button>
+            <button class="btn btn-danger" 
+                    style="flex: 1;"
+                    (click)="toggleIrrigation('OFF')"
+                    [disabled]="irrigationStatus.status === 'OFF'">
+              ❌ Turn OFF
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings CRUD Section -->
+    <div class="card">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+        <h2>⚙️ Irrigation Settings (CRUD Demo)</h2>
+        <button class="btn btn-primary" (click)="openAddSettingForm()">
+          ➕ Add New Setting
+        </button>
+      </div>
+      
+      <!-- Settings Form Modal -->
+      <div *ngIf="showSettingsForm" style="background: #f7fafc; padding: 20px; border-radius: 8px; margin-bottom: 20px; border: 2px solid #667eea;">
+        <h3 style="margin-bottom: 15px;">{{editingSettingId ? 'Edit Setting' : 'Add New Setting'}}</h3>
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+          <div>
+            <label style="display: block; margin-bottom: 5px; font-weight: 600;">Name:</label>
+            <input type="text" [(ngModel)]="settingForm.name" 
+                   style="width: 100%; padding: 8px; border: 1px solid #cbd5e0; border-radius: 4px;"
+                   placeholder="e.g., Humidity Threshold">
+          </div>
+          <div>
+            <label style="display: block; margin-bottom: 5px; font-weight: 600;">Description:</label>
+            <input type="text" [(ngModel)]="settingForm.description" 
+                   style="width: 100%; padding: 8px; border: 1px solid #cbd5e0; border-radius: 4px;"
+                   placeholder="e.g., Minimum soil humidity before irrigation">
+          </div>
+          <div>
+            <label style="display: block; margin-bottom: 5px; font-weight: 600;">Value:</label>
+            <input type="text" [(ngModel)]="settingForm.value" 
+                   style="width: 100%; padding: 8px; border: 1px solid #cbd5e0; border-radius: 4px;"
+                   placeholder="e.g., 30">
+          </div>
+          <div style="display: flex; gap: 10px; margin-top: 10px;">
+            <button class="btn btn-success" (click)="saveSetting()">
+              💾 {{editingSettingId ? 'Update' : 'Save'}}
+            </button>
+            <button class="btn btn-danger" (click)="closeSettingForm()">
+              ❌ Cancel
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Settings List -->
+      <div style="overflow-x: auto;">
+        <table style="width: 100%; border-collapse: collapse;">
+          <thead>
+            <tr style="background: #f7fafc;">
+              <th style="padding: 12px; text-align: left; border-bottom: 2px solid #e2e8f0;">Name</th>
+              <th style="padding: 12px; text-align: left; border-bottom: 2px solid #e2e8f0;">Description</th>
+              <th style="padding: 12px; text-align: left; border-bottom: 2px solid #e2e8f0;">Value</th>
+              <th style="padding: 12px; text-align: left; border-bottom: 2px solid #e2e8f0;">Last Updated</th>
+              <th style="padding: 12px; text-align: center; border-bottom: 2px solid #e2e8f0;">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let setting of settings" style="border-bottom: 1px solid #e2e8f0;">
+              <td style="padding: 12px; font-weight: 600;">{{setting.name}}</td>
+              <td style="padding: 12px; color: #718096;">{{setting.description}}</td>
+              <td style="padding: 12px; font-size: 18px; font-weight: bold; color: #667eea;">{{setting.value}}</td>
+              <td style="padding: 12px; font-size: 13px;">{{setting.updatedAt | date:'short'}}</td>
+              <td style="padding: 12px; text-align: center;">
+                <button class="btn btn-primary" style="padding: 6px 12px; margin-right: 5px;" 
+                        (click)="openEditSettingForm(setting)">
+                  ✏️ Edit
+                </button>
+                <button class="btn btn-danger" style="padding: 6px 12px;" 
+                        (click)="deleteSetting(setting._id, setting.name)">
+                  🗑️ Delete
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <div *ngIf="settings.length === 0" style="text-align: center; padding: 20px; color: #a0aec0;">
+          No settings found. Click "Add New Setting" to create one!
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Row: Logs -->
+    <div class="card">
+      <h2 style="margin-bottom: 15px;">📋 Irrigation Logs (Recent 10)</h2>
+      <div style="overflow-x: auto;">
+        <table style="width: 100%; border-collapse: collapse;">
+          <thead>
+            <tr style="background: #f7fafc;">
+              <th style="padding: 12px; text-align: left; border-bottom: 2px solid #e2e8f0;">Time</th>
+              <th style="padding: 12px; text-align: left; border-bottom: 2px solid #e2e8f0;">Status</th>
+              <th style="padding: 12px; text-align: left; border-bottom: 2px solid #e2e8f0;">Mode</th>
+              <th style="padding: 12px; text-align: left; border-bottom: 2px solid #e2e8f0;">Soil Humidity</th>
+              <th style="padding: 12px; text-align: left; border-bottom: 2px solid #e2e8f0;">Reason</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let log of irrigationLogs.slice(0, 10)" style="border-bottom: 1px solid #e2e8f0;">
+              <td style="padding: 12px; font-size: 13px;">{{log.timestamp | date:'short'}}</td>
+              <td style="padding: 12px;">
+                <span class="status-badge" 
+                      [class.status-on]="log.status === 'ON'"
+                      [class.status-off]="log.status === 'OFF'">
+                  {{log.status}}
+                </span>
+              </td>
+              <td style="padding: 12px; font-size: 13px;">{{log.mode}}</td>
+              <td style="padding: 12px; font-size: 13px;">{{log.soilHumidity}}%</td>
+              <td style="padding: 12px; font-size: 13px; color: #718096;">{{log.reason}}</td>
+            </tr>
+          </tbody>
+        </table>
+        <div *ngIf="irrigationLogs.length === 0" style="text-align: center; padding: 20px; color: #a0aec0;">
+          No logs available yet. Start controlling irrigation to see logs.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
